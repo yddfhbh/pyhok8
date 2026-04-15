@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>익명 채팅방</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #313338;
+    color: #fff;
+    height: 100vh;
+    display: flex;
+}
+
+#left {
+    width: 42%;
+    min-width: 280px;
+    background: linear-gradient(135deg, #5865F2, #2b2d31);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+}
+
+#left::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at top left, rgba(255,255,255,0.15), transparent 40%);
+    pointer-events: none;
+}
+
+#left-card {
+    width: 100%;
+    max-width: 560px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(8px);
+    border-radius: 24px;
+    padding: 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    position: relative;
+    z-index: 1;
+}
+
+#left-card h1 { margin: 0 0 10px; font-size: 28px; font-weight: 800; }
+#left-card p { margin: 0 0 18px; line-height: 1.5; color: rgba(255,255,255,0.88); }
+
+#hero-image {
+    width: 100%;
+    height: 420px;
+    object-fit: cover;
+    border-radius: 18px;
+    display: block;
+    background: #111;
+}
+
+#right {
+    width: 58%;
+    display: flex;
+    flex-direction: column;
+    background: #2b2d31;
+}
+
+#topbar {
+    height: 64px;
+    border-bottom: 1px solid #1e1f22;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    background: #313338;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+#room-badge {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: #5865F2;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold;
+}
+
+#room-info { display: flex; flex-direction: column; }
+#room-title { font-size: 16px; font-weight: 700; }
+#room-desc { font-size: 12px; color: #b5bac1; }
+
+#chat-box {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px 10px;
+    background: linear-gradient(to bottom, #2b2d31, #232428);
+}
+
+.message-row {
+    display: flex;
+    margin-bottom: 14px;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: #444; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; flex-shrink: 0; user-select: none;
+}
+
+.message-content { max-width: min(78%, 680px); }
+
+.message-meta {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px;
+}
+
+.name { font-size: 14px; font-weight: 700; color: #ffffff; }
+.time { font-size: 11px; color: #b5bac1; }
+
+.bubble {
+    display: inline-block;
+    background: #3f4147;
+    color: #f2f3f5;
+    padding: 12px 14px;
+    border-radius: 16px;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+}
+
+.chat-image {
+    display: block;
+    max-width: 320px;
+    max-height: 360px;
+    border-radius: 16px;
+    margin-top: 6px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: #111;
+    object-fit: cover;
+    cursor: zoom-in;
+}
+
+#input-wrap {
+    padding: 12px;
+    border-top: 1px solid #1e1f22;
+    background: #313338;
+    flex-shrink: 0;
+}
+
+#input-panel {
+    background: #383a40;
+    border-radius: 18px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#top-inputs { display: flex; gap: 8px; }
+#name { width: 110px; flex-shrink: 0; }
+#msg { flex: 1; }
+
+input[type="text"] {
+    background: #1e1f22;
+    color: #fff;
+    border: 1px solid #4a4d55;
+    border-radius: 12px;
+    padding: 12px 14px;
+    outline: none;
+    font-size: 14px;
+}
+
+input[type="text"]::placeholder { color: #9da3af; }
+
+#bottom-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#file-tools { display: flex; align-items: center; gap: 8px; }
+
+.file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e1f22;
+    border: 1px solid #4a4d55;
+    color: #fff;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+#imageFile { display: none; }
+
+#file-name {
+    font-size: 12px; color: #b5bac1;
+    max-width: 220px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+}
+
+#sendBtn {
+    border: none;
+    background: #FEE500;
+    color: #191600;
+    font-weight: 800;
+    border-radius: 12px;
+    padding: 12px 18px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+#sendBtn:hover { filter: brightness(0.96); }
+
+#preview-wrap {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: #2b2d31;
+    border: 1px solid #4a4d55;
+    border-radius: 14px;
+    padding: 8px;
+}
+
+#preview {
+    width: 72px; height: 72px;
+    border-radius: 12px; object-fit: cover; background: #111;
+}
+
+#remove-image {
+    border: none; background: #ed4245; color: white;
+    padding: 8px 10px; border-radius: 10px; cursor: pointer;
+}
+
+#image-modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.82);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 999; padding: 20px;
+}
+
+#image-modal img {
+    max-width: 92vw; max-height: 90vh; border-radius: 14px;
+}
+
+@media (max-width: 900px) {
+    body { flex-direction: column; }
+    #left, #right { width: 100%; }
+    #left { height: 34vh; min-height: 240px; }
+    #right { height: 66vh; }
+    #hero-image { height: 200px; }
+    .message-content { max-width: 92%; }
+    .chat-image { max-width: 240px; max-height: 280px; }
+    #top-inputs { flex-direction: column; }
+    #name { width: 100%; }
+    #bottom-tools { flex-direction: column; align-items: stretch; }
+    #file-tools { justify-content: space-between; }
+    #sendBtn { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div id="left">
+    <div id="left-card">
+        <h1>익명 채팅방</h1>
+        <p>
+            자유롭게 대화하고 사진도 올릴 수 있는 실시간 채팅방입니다.<br>
+            닉네임은 1~12자, 메시지는 200자 이하로 입력해주세요.
+        </p>
+        <img id="hero-image" src="https://media.discordapp.net/attachments/1467897876943339721/1468021938159878481/20250202_195609.jpg?ex=69e0c4b8&is=69df7338&hm=d73ddf39fc73471f835a028954958b117093c99c5eac85c9c6f4c3e6109abd31&=&format=webp&width=1216&height=685" alt="배너 이미지">
+    </div>
+</div>
+
+<div id="right">
+    <div id="topbar">
+        <div id="room-badge">채</div>
+        <div id="room-info">
+            <div id="room-title">오픈 채팅방</div>
+            <div id="room-desc">실시간 익명 채팅 + 사진 업로드</div>
+        </div>
+    </div>
+
+    <div id="chat-box"></div>
+
+    <div id="input-wrap">
+        <div id="input-panel">
+            <div id="top-inputs">
+                <input id="name" type="text" placeholder="닉네임" maxlength="12">
+                <input id="msg" type="text" placeholder="메시지를 입력하세요">
+            </div>
+
+            <div id="preview-wrap">
+                <img id="preview" alt="미리보기">
+                <button id="remove-image" type="button">사진 제거</button>
+            </div>
+
+            <div id="bottom-tools">
+                <div id="file-tools">
+                    <label for="imageFile" class="file-label">📷 사진 선택</label>
+                    <input id="imageFile" type="file" accept="image/*">
+                    <div id="file-name">선택된 파일 없음</div>
+                </div>
+                <button id="sendBtn" type="button">전송</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="image-modal">
+    <img id="modal-image" alt="확대 이미지">
+</div>
+
+<!-- Firebase SDK (Storage 안 씀!) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyAeu-RqEZCtssVoSNR8yQUmKewOxj93TJk",
+    authDomain: "pyhok-96963.firebaseapp.com",
+    databaseURL: "https://pyhok-96963-default-rtdb.firebaseio.com",
+    projectId: "pyhok-96963",
+    messagingSenderId: "950464894300",
+    appId: "1:950464894300:web:c0b4ab79699858e2b05d99"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const chatBox = document.getElementById("chat-box");
+const nameInput = document.getElementById("name");
+const msgInput = document.getElementById("msg");
+const imageFileInput = document.getElementById("imageFile");
+const fileNameText = document.getElementById("file-name");
+const sendBtn = document.getElementById("sendBtn");
+const previewWrap = document.getElementById("preview-wrap");
+const previewImg = document.getElementById("preview");
+const removeImageBtn = document.getElementById("remove-image");
+const imageModal = document.getElementById("image-modal");
+const modalImage = document.getElementById("modal-image");
+
+let selectedBase64 = "";
+let isSending = false;
+
+// ===== 이미지 리사이즈 (최대 800px, 품질 0.6) =====
+function resizeImage(file, maxSize, quality) {
+    return new Promise(function(resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                let w = img.width;
+                let h = img.height;
+
+                if (w > maxSize || h > maxSize) {
+                    if (w > h) {
+                        h = Math.round(h * maxSize / w);
+                        w = maxSize;
+                    } else {
+                        w = Math.round(w * maxSize / h);
+                        h = maxSize;
+                    }
+                }
+
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+
+                const base64 = canvas.toDataURL("image/jpeg", quality);
+                resolve(base64);
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+// ===== 파일 선택 =====
+imageFileInput.addEventListener("change", async function() {
+    const file = this.files[0];
+    if (!file) { clearSelectedImage(); return; }
+
+    if (!file.type.startsWith("image/")) {
+        alert("이미지 파일만 업로드할 수 있습니다.");
+        clearSelectedImage();
+        return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        alert("이미지는 10MB 이하만 선택 가능합니다.");
+        clearSelectedImage();
+        return;
+    }
+
+    try {
+        fileNameText.textContent = "이미지 처리 중...";
+        const base64 = await resizeImage(file, 800, 0.6);
+
+        // Base64 크기 체크 (Realtime DB 제한 고려, ~900KB)
+        if (base64.length > 900000) {
+            // 더 작게 재시도
+            const smallBase64 = await resizeImage(file, 500, 0.4);
+            if (smallBase64.length > 900000) {
+                alert("이미지가 너무 큽니다. 더 작은 이미지를 선택해주세요.");
+                clearSelectedImage();
+                return;
+            }
+            selectedBase64 = smallBase64;
+        } else {
+            selectedBase64 = base64;
+        }
+
+        previewImg.src = selectedBase64;
+        previewWrap.style.display = "flex";
+        fileNameText.textContent = file.name;
+    } catch (err) {
+        alert("이미지 처리 중 오류가 발생했습니다.");
+        clearSelectedImage();
+    }
+});
+
+removeImageBtn.addEventListener("click", clearSelectedImage);
+
+function clearSelectedImage() {
+    selectedBase64 = "";
+    imageFileInput.value = "";
+    previewImg.src = "";
+    previewWrap.style.display = "none";
+    fileNameText.textContent = "선택된 파일 없음";
+}
+
+// ===== 전송 =====
+async function send() {
+    if (isSending) return;
+
+    const name = nameInput.value.trim();
+    const text = msgInput.value.trim();
+
+    if (!name || name.length > 12) {
+        alert("닉네임은 1~12글자입니다.");
+        return;
+    }
+    if (!text && !selectedBase64) {
+        alert("메시지 또는 사진을 선택해주세요.");
+        return;
+    }
+    if (text.length > 200) {
+        alert("메시지는 200자 이하만 가능합니다.");
+        return;
+    }
+
+    isSending = true;
+    sendBtn.disabled = true;
+    sendBtn.textContent = "전송 중...";
+
+    try {
+        const data = {
+            name: name,
+            message: text,
+            time: Date.now()
+        };
+
+        if (selectedBase64) {
+            data.imageData = selectedBase64;
+        }
+
+        await db.ref("chat").push(data);
+
+        msgInput.value = "";
+        clearSelectedImage();
+    } catch (error) {
+        console.error("전송 오류:", error);
+        alert("전송 중 오류: " + (error.message || error));
+    } finally {
+        isSending = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = "전송";
+    }
+}
+
+msgInput.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") { e.preventDefault(); send(); }
+});
+
+sendBtn.addEventListener("click", send);
+
+// ===== 메시지 수신 =====
+db.ref("chat").limitToLast(100).on("child_added", function(snapshot) {
+    const msg = snapshot.val();
+    const key = snapshot.key;
+
+    if (!msg || typeof msg.time !== "number") return;
+
+    const now = Date.now();
+    const week = 7 * 24 * 60 * 60 * 1000;
+
+    if (now - msg.time > week) {
+        db.ref("chat/" + key).remove();
+        return;
+    }
+
+    const row = document.createElement("div");
+    row.className = "message-row";
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = (msg.name || "?").trim().charAt(0) || "?";
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+
+    const meta = document.createElement("div");
+    meta.className = "message-meta";
+
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "name";
+    nameDiv.textContent = msg.name || "익명";
+
+    const timeDiv = document.createElement("div");
+    timeDiv.className = "time";
+    timeDiv.textContent = new Date(msg.time).toLocaleString("ko-KR", {
+        timeZone: "Asia/Seoul"
+    });
+
+    meta.appendChild(nameDiv);
+    meta.appendChild(timeDiv);
+    content.appendChild(meta);
+
+    if (msg.message && String(msg.message).trim() !== "") {
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = msg.message;
+        content.appendChild(bubble);
+    }
+
+    // Base64 이미지 (새 방식)
+    if (msg.imageData && String(msg.imageData).startsWith("data:image")) {
+        const img = document.createElement("img");
+        img.className = "chat-image";
+        img.src = msg.imageData;
+        img.alt = "업로드 이미지";
+        img.addEventListener("click", function() {
+            modalImage.src = msg.imageData;
+            imageModal.style.display = "flex";
+        });
+        content.appendChild(img);
+    }
+
+    // 기존 Storage URL 이미지 (호환)
+    if (msg.imageUrl && String(msg.imageUrl).startsWith("http")) {
+        const img = document.createElement("img");
+        img.className = "chat-image";
+        img.src = msg.imageUrl;
+        img.alt = "업로드 이미지";
+        img.addEventListener("click", function() {
+            modalImage.src = msg.imageUrl;
+            imageModal.style.display = "flex";
+        });
+        content.appendChild(img);
+    }
+
+    row.appendChild(avatar);
+    row.appendChild(content);
+    chatBox.appendChild(row);
+    chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+imageModal.addEventListener("click", function() {
+    imageModal.style.display = "none";
+    modalImage.src = "";
+});
+</script>
+
+</body>
+</html>
